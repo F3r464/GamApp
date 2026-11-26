@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GAMApp · Control de Inventario Físico - GAMSUR S.R.L.</title>
+  <style>
+    :root {
+      --primary: #0b5ed7;
+      --primary-dark: #084298;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --warning-bg: #fef9c3;
+      --warning-border: #fde047;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+    header h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
+    header span { font-size: 13px; opacity: 0.9; }
+
+    nav {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      display: flex;
+      gap: 24px;
+      overflow-x: auto;
+    }
+    nav button {
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 14px 4px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    nav button:hover { color: var(--primary); }
+    nav button.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      font-weight: 600;
+    }
+
+    main { max-width: 1120px; margin: 28px auto; padding: 0 20px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2 { margin: 0 0 4px 0; font-size: 18px; color: #111827; }
+    .card p.subtitle { margin: 0 0 20px 0; font-size: 13.5px; color: var(--muted); }
+
+    .grid { display: grid; gap: 16px; }
+    .grid-4 { grid-template-columns: 2fr 1fr 1.5fr 0.8fr; }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 768px) {
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: #4b5563; letter-spacing: 0.4px; }
+    input, select, textarea {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(11, 94, 215, 0.12);
+    }
+    input[readonly] { background: #f3f4f6; color: #4b5563; cursor: not-allowed; }
+
+    .check-box {
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin: 8px 0 18px 0;
+    }
+    .check-box input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; cursor: pointer; }
+    .check-box strong { display: block; font-size: 14px; color: #111827; }
+    .check-box small { color: #4b5563; font-size: 13px; }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn-secondary { background: #e5e7eb; color: #374151; }
+    .btn-secondary:hover { background: #d1d5db; }
+    .btn-sm { padding: 6px 12px; font-size: 12.5px; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: #f9fafb;
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      color: #4b5563;
+      letter-spacing: 0.4px;
+    }
+    td { padding: 11px 12px; border-bottom: 1px solid #f3f4f6; }
+    tr:hover td { background: #f9fafb; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .badge-pendiente { background: #fef3c7; color: #92400e; }
+    .badge-devuelto { background: #dcfce7; color: #166534; }
+    .badge-incidencia { background: #fee2e2; color: #991b1b; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      display: none;
+    }
+    .alert.error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .alert.success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+
+    /* Estilos de impresión de constancia */
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>GAMApp</h1>
+  <span>Control de inventario físico · GAMSUR S.R.L.</span>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('tab-salida', this)">Registro de salida</button>
+  <button onclick="showTab('tab-devolucion', this)">Registro de devolución</button>
+  <button onclick="showTab('tab-incidencias', this)">Dañados / perdidos</button>
+  <button onclick="showTab('tab-historial', this)">Control retiro / retorno</button>
+  <button onclick="showTab('tab-almacen', this)">Almacén</button>
+</nav>
+
+<main>
+  <div id="globalAlert" class="alert"></div>
+
+  <!-- 1. REGISTRO DE SALIDA -->
+  <section id="tab-salida" class="section active">
+    <div class="card">
+      <h2>Registro de salida de objetos</h2>
+      <p class="subtitle">Complete los datos del retiro y valide la entrega del equipo o herramienta.</p>
+
+      <form id="formSalida" onsubmit="guardarSalida(event)">
+        <div class="grid grid-4">
+          <div class="field">
+            <label>Persona que retira</label>
+            <input type="text" id="salPersona" placeholder="Nombres y apellidos" required />
+          </div>
+          <div class="field">
+            <label>DNI</label>
+            <input type="text" id="salDni" placeholder="Opcional" maxlength="15" />
+          </div>
+          <div class="field">
+            <label>Objeto</label>
+            <select id="salObjeto" onchange="autocompletarObjeto()" required>
+              <option value="">Seleccione...</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Cantidad</label>
+            <input type="number" id="salCantidad" value="1" min="1" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Descripción</label>
+          <input type="text" id="salDescripcion" placeholder="Se completa al elegir el objeto" readonly />
+        </div>
+
+        <div class="grid grid-3">
+          <div class="field">
+            <label>Fecha y hora de retiro</label>
+            <input type="text" id="salFechaRetiro" readonly />
+          </div>
+          <div class="field">
+            <label>Fecha de retorno</label>
+            <input type="text" value="Se registra al devolver" readonly />
+          </div>
+          <div class="field">
+            <label>Encargado de turno</label>
+            <input type="text" id="salEncargado" placeholder="Nombre del encargado" required />
+          </div>
+        </div>
+
+        <div class="check-box">
+          <input type="checkbox" id="salCheck" />
+          <div>
+            <strong>Validación del encargado de turno</strong>
+            <small>Confirmo haber verificado el objeto y la cantidad entregada.</small>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Comentarios</label>
+          <textarea id="salComentarios" rows="2" placeholder="Estado al salir, destino, obra, etc."></textarea>
+        </div>
+
+        <button type="submit" class="btn">Guardar salida e imprimir constancia</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. REGISTRO DE DEVOLUCIÓN -->
+  <section id="tab-devolucion" class="section">
+    <div class="card">
+      <h2>Registro de devolución de objetos</h2>
+      <p class="subtitle">Seleccione un retiro pendiente para registrar su retorno al almacén.</p>
+
+      <label>Salidas pendientes de devolución</label>
+      <table>
+        <thead>
+          <tr>
+            <th>N°</th>
+            <th>Persona</th>
+            <th>Descripción</th>
+            <th>Cant.</th>
+            <th>Fecha retiro</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="tablaPendientes">
+          <tr><td colspan="6">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="cardFormDevolucion" class="card" style="display:none;">
+      <h2>Detalle de devolución</h2>
+      <p class="subtitle">Verifique la cantidad y condiciones en las que retorna el objeto.</p>
+
+      <form id="formDevolucion" onsubmit="guardarDevolucion(event)">
+        <input type="hidden" id="devSalidaId" />
+        <div class="grid grid-3">
+          <div class="field">
+            <label>Salida vinculada</label>
+            <input type="text" id="devInfoSalida" readonly />
+          </div>
+          <div class="field">
+            <label>Descripción</label>
+            <input type="text" id="devDescripcion" readonly />
+          </div>
+          <div class="field">
+                        <label>Cantidad retirada</label>
+              <input type="number" id="devCantRetirada" readonly />
+            </div>
+          </div>
+
+          <div class="grid grid-3">
+            <div class="field">
+              <label>Cantidad devuelta</label>
+              <input type="number" id="devCantDevuelta" min="0" required />
+            </div>
+            <div class="field">
+              <label>Estado del objeto</label>
+              <select id="devEstado" required>
+                <option value="BUENO">Bueno</option>
+                <option value="DANADO">Dañado</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Recibido por</label>
+              <input type="text" id="devRecibidoPor" placeholder="Nombre de quien recibe" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Observaciones / comentarios</label>
+            <textarea id="devObservaciones" rows="2" placeholder="Indique detalles en caso de daño o faltante"></textarea>
+          </div>
+
+          <div style="display:flex; gap:10px;">
+            <button type="submit" class="btn">Guardar devolución</button>
+            <button type="button" class="btn btn-secondary" onclick="cerrarFormDevolucion()">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. DAÑADOS / PERDIDOS -->
+    <section id="tab-incidencias" class="section">
+      <div class="card">
+        <h2>Objetos dañados o no recuperados</h2>
+        <p class="subtitle">Historial de incidencias registradas durante las devoluciones.</p>
+
+        <div class="field" style="max-width:240px;">
+          <select id="filtroIncidencia" onchange="cargarIncidencias()">
+            <option value="">Todas las incidencias</option>
+            <option value="DANADO">Dañados</option>
+            <option value="NO_RECUPERADO">No recuperados</option>
+          </select>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Salida</th>
+              <th>Persona</th>
+              <th>Descripción</th>
+              <th>Cant.</th>
+              <th>Tipo</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="tablaIncidencias">
+            <tr><td colspan="7">Sin incidencias.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. CONTROL DE RETIRO Y RETORNO -->
+    <section id="tab-historial" class="section">
+      <div class="card">
+        <h2>Control de retiro y retorno</h2>
+        <p class="subtitle">Registro general de movimientos de inventario físico.</p>
+
+        <div class="field" style="max-width:240px;">
+          <select id="filtroEstado" onchange="cargarHistorial()">
+            <option value="">Todos los estados</option>
+            <option value="PENDIENTE">Pendiente</option>
+            <option value="DEVUELTO">Devuelto</option>
+            <option value="CON_INCIDENCIA">Con incidencia</option>
+          </select>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>N°</th>
+              <th>Persona</th>
+              <th>Cant.</th>
+              <th>Descripción</th>
+              <th>Fecha retiro</th>
+              <th>Fecha retorno</th>
+              <th>Encargado</th>
+              <th>Comentarios</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tablaHistorial">
+            <tr><td colspan="9">Sin registros.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. ALMACÉN -->
+    <section id="tab-almacen" class="section">
+      <div class="card">
+        <h2>Almacén</h2>
+        <p class="subtitle">Objetos registrados y stock disponible en tiempo real.</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Descripción</th>
+              <th>Stock</th>
+            </tr>
+          </thead>
+          <tbody id="tablaObjetos">
+            <tr><td colspan="3">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Nuevo objeto</h2>
+        <p class="subtitle">Registre un nuevo equipo o herramienta en el catálogo.</p>
+
+        <form id="formObjeto" onsubmit="guardarObjeto(event)">
+          <div class="grid grid-3" style="align-items:end;">
+            <div class="field" style="margin:0;">
+              <label>Código</label>
+              <input type="text" id="objCodigo" placeholder="Ej. HER-006" required />
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Descripción</label>
+              <input type="text" id="objDescripcion" placeholder="Nombre o detalle del equipo" required />
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Stock inicial</label>
+              <input type="number" id="objStock" value="1" min="0" required />
+            </div>
+          </div>
+          <div style="margin-top:16px;">
+            <button type="submit" class="btn">Agregar al inventario</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- CONTENEDOR OCULTO PARA IMPRESIÓN DE CONSTANCIA -->
+  <div id="printArea" style="display:none;"></div>
+
+  <script>
+    let catalogoObjetos = [];
+
+    function showAlert(msg, type = 'success') {
+      const el = document.getElementById('globalAlert');
+      el.textContent = msg;
+      el.className = 'alert ' + type;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 4500);
+    }
+
+    function formatFecha(iso) {
+      if (!iso) return '—';
+      return new Date(iso).toLocaleString('es-PE', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function actualizarReloj() {
+      document.getElementById('salFechaRetiro').value = new Date().toLocaleString('es-PE');
+    }
+    setInterval(actualizarReloj, 1000);
+    actualizarReloj();
+
+    function showTab(tabId, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+
+      if (tabId === 'tab-salida' || tabId === 'tab-almacen') cargarObjetos();
+      if (tabId === 'tab-devolucion') cargarPendientes();
+      if (tabId === 'tab-incidencias') cargarIncidencias();
+      if (tabId === 'tab-historial') cargarHistorial();
+    }
+
+    async function cargarObjetos() {
+      try {
+        const res = await fetch('/api/objetos');
+        catalogoObjetos = await res.json();
+
+        const select = document.getElementById('salObjeto');
+        const valorActual = select.value;
+        select.innerHTML = '<option value="">Seleccione...</option>';
+        catalogoObjetos.forEach(o => {
+          const opt = document.createElement('option');
+          opt.value = o.id;
+          opt.textContent = `${o.codigo} · ${o.descripcion} (Disp: ${o.stock})`;
+          select.appendChild(opt);
+        });
+        select.value = valorActual;
+
+        const tbody = document.getElementById('tablaObjetos');
+        tbody.innerHTML = catalogoObjetos.length
+          ? catalogoObjetos.map(o => `
+              <tr>
+                <td><strong>${o.codigo}</strong></td>
+                <td>${o.descripcion}</td>
+                <td>${o.stock}</td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="3">No hay objetos registrados.</td></tr>';
+      } catch (e) {
+        showAlert('Error al cargar el catálogo de objetos', 'error');
+      }
+    }
+
+    function autocompletarObjeto() {
+      const id = Number(document.getElementById('salObjeto').value);
+      const obj = catalogoObjetos.find(o => o.id === id);
+      document.getElementById('salDescripcion').value = obj ? obj.descripcion : '';
+    }
+
+    async function guardarSalida(e) {
+      e.preventDefault();
+      const payload = {
+        objetoId: Number(document.getElementById('salObjeto').value),
+        persona: document.getElementById('salPersona').value,
+        dni: document.getElementById('salDni').value || null,
+        cantidad: Number(document.getElementById('salCantidad').value),
+        checkEncargado: document.getElementById('salCheck').checked,
+        encargado: document.getElementById('salEncargado').value,
+        comentarios: document.getElementById('salComentarios').value || null
+      };
+
+      const res = await fetch('/api/salidas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showAlert(data.error || 'No se pudo registrar la salida', 'error');
+        return;
+      }
+
+      showAlert(`Salida #${data.id} registrada correctamente.`);
+      imprimirConstancia(data);
+      document.getElementById('formSalida').reset();
+      document.getElementById('salDescripcion').value = '';
+      cargarObjetos();
+    }
+
+    function imprimirConstancia(s) {
+      const area = document.getElementById('printArea');
+      area.style.display = 'block';
+      area.innerHTML = `
+        <div style="border:1px solid #000; padding:24px; max-width:600px; margin:auto;">
+          <h2 style="margin:0;">GAMSUR S.R.L.</h2>
+          <p style="margin:4px 0 16px 0; color:#555;">Constancia de Retiro de Inventario Físico · N° ${s.id}</p>
+          <p><strong>Fecha y hora:</strong> ${formatFecha(s.fecha_retiro)}</p>
+          <p><strong>Persona que retira:</strong> ${s.persona} ${s.dni ? `(DNI: ${s.dni})` : ''}</p>
+          <p><strong>Objeto:</strong> [${s.codigo}] ${s.descripcion}</p>
+          <p><strong>Cantidad:</strong> ${s.cantidad}</p>
+          <p><strong>Encargado de turno:</strong> ${s.encargado} (Verificado)</p>
+          <p><strong>Comentarios:</strong> ${s.comentarios || 'Ninguno'}</p>
+          <br/><br/>
+          <div style="display:flex; justify-content:space-between; margin-top:40px;">
+            <div style="border-top:1px solid #000; width:42%; text-align:center; padding-top:4px;">Firma quien retira</div>
+            <div style="border-top:1px solid #000; width:42%; text-align:center; padding-top:4px;">Firma encargado</div>
+          </div>
+        </div>
+      `;
+      window.print();
+      area.style.display = 'none';
+    }
+
+    async function cargarPendientes() {
+      const res = await fetch('/api/salidas?estado=PENDIENTE');
+      const lista = await res.json();
+      const tbody = document.getElementById('tablaPendientes');
+
+      tbody.innerHTML = lista.length
+        ? lista.map(s => `
+            <tr>
+              <td>#${s.id}</td>
+              <td>${s.persona}</td>
+              <td>${s.descripcion}</td>
+              <td>${s.cantidad}</td>
+              <td>${formatFecha(s.fecha_retiro)}</td>
+              <td>
+                <button class="btn btn-sm" onclick='abrirDevolucion(${JSON.stringify(s)})'>Devolver</button>
+              </td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="6">No hay salidas pendientes.</td></tr>';
+    }
+
+    function abrirDevolucion(s) {
+      document.getElementById('cardFormDevolucion').style.display = 'block';
+      document.getElementById('devSalidaId').value = s.id;
+      document.getElementById('devInfoSalida').value = `#${s.id} · ${s.persona}`;
+      document.getElementById('devDescripcion').value = s.descripcion;
+      document.getElementById('devCantRetirada').value = s.cantidad;
+      document.getElementById('devCantDevuelta').value = s.cantidad;
+      document.getElementById('devCantDevuelta').max = s.cantidad;
+      document.getElementById('cardFormDevolucion').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cerrarFormDevolucion() {
+      document.getElementById('cardFormDevolucion').style.display = 'none';
+      document.getElementById('formDevolucion').reset();
+    }
+
+    async function guardarDevolucion(e) {
+      e.preventDefault();
+      const id = document.getElementById('devSalidaId').value;
+      const payload = {
+        cantidadDevuelta: Number(document.getElementById('devCantDevuelta').value),
+        estadoObjeto: document.getElementById('devEstado').value,
+        observaciones: document.getElementById('devObservaciones').value || null,
+        recibidoPor: document.getElementById('devRecibidoPor').value
+      };
+
+      const res = await fetch(`/api/salidas/${id}/devolucion`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showAlert(data.error || 'Error al registrar devolución', 'error');
+        return;
+      }
+
+      showAlert(`Devolución de salida #${id} registrada correctamente.`);
+      cerrarFormDevolucion();
+      cargarPendientes();
+      cargarObjetos();
+    }
+
+    async function cargarIncidencias() {
+      const tipo = document.getElementById('filtroIncidencia').value;
+      const url = tipo ? `/api/incidencias?tipo=${tipo}` : '/api/incidencias';
+      const res = await fetch(url);
+      const lista = await res.json();
+      const tbody = document.getElementById('tablaIncidencias');
+
+      tbody.innerHTML = lista.length
+        ? lista.map(i => `
+            <tr>
+              <td>${formatFecha(i.fecha)}</td>
+              <td>#${i.salida_id}</td>
+              <td>${i.persona}</td>
+              <td>${i.descripcion}</td>
+              <td>${i.cantidad}</td>
+              <td><span class="badge badge-incidencia">${i.tipo}</span></td>
+              <td>${i.detalle || '—'}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="7">Sin incidencias.</td></tr>';
+    }
+
+    async function cargarHistorial() {
+      const estado = document.getElementById('filtroEstado').value;
+      const url = estado ? `/api/salidas?estado=${estado}` : '/api/salidas';
+      const res = await fetch(url);
+      const lista = await res.json();
+      const tbody = document.getElementById('tablaHistorial');
+
+      tbody.innerHTML = lista.length
+        ? lista.map(s => {
+            const badgeClass = s.estado === 'DEVUELTO' ? 'badge-devuelto'
+                             : s.estado === 'CON_INCIDENCIA' ? 'badge-incidencia'
+                             : 'badge-pendiente';
+            return `
+              <tr>
+                <td>#${s.id}</td>
+                <td>${s.persona}</td>
+                <td>${s.cantidad}</td>
+                <td>${s.descripcion}</td>
+                <td>${formatFecha(s.fecha_retiro)}</td>
+                <td>${formatFecha(s.fecha_retorno)}</td>
+                <td>${s.encargado}</td>
+                <td>${s.comentarios || '—'}</td>
+                <td><span class="badge ${badgeClass}">${s.estado}</span></td>
+              </tr>
+            `;
+          }).join('')
+        : '<tr><td colspan="9">Sin registros.</td></tr>';
+    }
+
+    async function guardarObjeto(e) {
+      e.preventDefault();
+      const payload = {
+        codigo: document.getElementById('objCodigo').value,
+        descripcion: document.getElementById('objDescripcion').value,
+        stock: Number(document.getElementById('objStock').value)
+      };
+
+      const res = await fetch('/api/objetos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showAlert(data.error || 'No se pudo registrar el objeto', 'error');
+        return;
+      }
+
+      showAlert(`Objeto ${data.codigo} agregado al almacén.`);
+      document.getElementById('formObjeto').reset();
+      document.getElementById('objStock').value = 1;
+      cargarObjetos();
+    }
+
+    cargarObjetos();
+  </script>
+
+</body>
+</html>

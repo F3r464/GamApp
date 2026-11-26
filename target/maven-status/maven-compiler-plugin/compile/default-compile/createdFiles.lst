@@ -1,0 +1,6 @@
+pe\gamsur\gamapp\GamAppApplication.class
+pe\gamsur\gamapp\InventarioController.class
+pe\gamsur\gamapp\SalidaRequest.class
+pe\gamsur\gamapp\DevolucionRequest.class
+pe\gamsur\gamapp\InventarioService.class
+pe\gamsur\gamapp\ObjetoRequest.class
